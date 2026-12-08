@@ -1,0 +1,339 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "User Workspace",
+      "description": "Private workspace root document owned by a single authenticated user for multi-device sync.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "createdAt", "updatedAt"]
+    },
+    "WorkspaceConfig": {
+      "title": "Workspace Config",
+      "description": "Stores dictionaries, exercises, custom fields, and alert settings for the workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "version": {
+          "type": "number"
+        },
+        "units": {
+          "type": "array"
+        },
+        "roles": {
+          "type": "array"
+        },
+        "aircraftTypes": {
+          "type": "array"
+        },
+        "levels": {
+          "type": "array"
+        },
+        "customFields": {
+          "type": "array"
+        },
+        "exercises": {
+          "type": "array"
+        },
+        "settings": {
+          "type": "object"
+        },
+        "dashboardColumns": {
+          "type": "array"
+        },
+        "chbConfig": {
+          "type": "object"
+        },
+        "lessonColumns": {
+          "type": "array"
+        },
+        "lessonRows": {
+          "type": "array"
+        },
+        "lessonTableConfigs": {
+          "type": "array"
+        },
+        "trainingDocuments": {
+          "type": "array"
+        },
+        "trainingRegConfig": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "version",
+        "units",
+        "roles",
+        "aircraftTypes",
+        "levels",
+        "customFields",
+        "exercises",
+        "settings",
+        "updatedAt"
+      ]
+    },
+    "PersonnelRecord": {
+      "title": "Personnel Record",
+      "description": "Pilot or flight crew member profile and assigned exercises.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "birthYear": {
+          "type": "number"
+        },
+        "rank": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "unitId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "roleIds": {
+          "type": "array"
+        },
+        "aircraftTypeId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "levelId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "other"]
+        },
+        "statusNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "absenceReason": {
+          "type": "string",
+          "enum": ["present", "study", "mission", "hospital", "leave", "sick", "other"]
+        },
+        "custom": {
+          "type": "object"
+        },
+        "appliedExerciseIds": {
+          "type": "array"
+        },
+        "baseHours": {
+          "type": "number"
+        },
+        "annualTargetHours": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "code",
+        "fullName",
+        "birthYear",
+        "rank",
+        "unitId",
+        "roleIds",
+        "aircraftTypeId",
+        "levelId",
+        "status",
+        "statusNote",
+        "custom",
+        "appliedExerciseIds",
+        "updatedAt"
+      ]
+    },
+    "FlightLogRecord": {
+      "title": "Flight Log Record",
+      "description": "Individual flight log record used to compute currency expiration and flight hours.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "personnelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "exerciseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "result": {
+          "type": "string",
+          "enum": ["pass", "fail", "recheck"]
+        },
+        "aircraftTypeId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "flightHours": {
+          "type": "number"
+        },
+        "weatherCondition": {
+          "type": "string",
+          "enum": ["day_simple", "day_complex", "night_simple", "night_complex"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "personnelId",
+        "exerciseId",
+        "date",
+        "result",
+        "aircraftTypeId",
+        "note",
+        "updatedAt"
+      ]
+    },
+    "FlightSessionRecord": {
+      "title": "Flight Session Record",
+      "description": "Scheduled or executed annual flight session (training or mission) displayed on the yearly calendar.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["training", "mission", "night", "mixed"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "unitId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "date",
+        "type",
+        "title",
+        "unitId",
+        "note",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Root workspace document per authenticated user."
+    },
+    "/users/{userId}/config/{configId}": {
+      "schema": { "$ref": "#/entities/WorkspaceConfig" },
+      "description": "Workspace configuration, dictionaries, and exercises (doc id: main)."
+    },
+    "/users/{userId}/personnel/{personId}": {
+      "schema": { "$ref": "#/entities/PersonnelRecord" },
+      "description": "Pilot and aircrew profiles owned by userId."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/FlightLogRecord" },
+      "description": "Flight logs owned by userId."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FlightSessionRecord" },
+      "description": "Annual flight sessions owned by userId."
+    }
+  }
+}

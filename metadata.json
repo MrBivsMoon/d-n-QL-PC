@@ -1,0 +1,6 @@
+{
+  "name": "Quản lý trình độ & giãn cách bay PC, TVTB",
+  "description": "Ứng dụng quản lý hồ sơ, trình độ bay, nhật ký bay và giám sát giãn cách khoa mục bay cho Phi công, Thành viên tổ bay (PC, TVTB).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

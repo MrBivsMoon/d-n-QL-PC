@@ -1,0 +1,291 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default-deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasParentWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function hasParentWorkspaceAfter(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId))
+        && getAfter(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidWorkspace(data, userId) {
+      return data.keys().hasAll(['ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && (!data.keys().hasAny(['displayName']) || (data.displayName is string && data.displayName.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSettings(s) {
+      return s is map
+        && s.keys().hasAll(['yellowDays', 'redColor', 'yellowColor', 'greenColor', 'grayColor', 'showAlertBanner', 'alertSound'])
+        && s.keys().hasOnly(['yellowDays', 'redColor', 'yellowColor', 'greenColor', 'grayColor', 'showAlertBanner', 'alertSound'])
+        && s.yellowDays is number && s.yellowDays >= 0 && s.yellowDays <= 3650
+        && s.redColor is string && s.redColor.size() <= 32
+        && s.yellowColor is string && s.yellowColor.size() <= 32
+        && s.greenColor is string && s.greenColor.size() <= 32
+        && s.grayColor is string && s.grayColor.size() <= 32
+        && s.showAlertBanner is bool
+        && s.alertSound is bool;
+    }
+
+    function isValidConfig(data, userId) {
+      return data.keys().hasAll(['ownerId', 'version', 'units', 'roles', 'aircraftTypes', 'levels', 'customFields', 'exercises', 'settings', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'version', 'units', 'roles', 'aircraftTypes', 'levels', 'customFields', 'exercises', 'settings', 'dashboardColumns', 'chbConfig', 'lessonColumns', 'lessonRows', 'lessonTableConfigs', 'trainingDocuments', 'trainingRegConfig', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.version is number && data.version >= 1 && data.version <= 100
+        && data.units is list && data.units.size() <= 100 && (data.units.size() == 0 || data.units[0] is map)
+        && data.roles is list && data.roles.size() <= 100 && (data.roles.size() == 0 || data.roles[0] is map)
+        && data.aircraftTypes is list && data.aircraftTypes.size() <= 100 && (data.aircraftTypes.size() == 0 || data.aircraftTypes[0] is map)
+        && data.levels is list && data.levels.size() <= 100 && (data.levels.size() == 0 || data.levels[0] is map)
+        && data.customFields is list && data.customFields.size() <= 100 && (data.customFields.size() == 0 || data.customFields[0] is map)
+        && data.exercises is list && data.exercises.size() <= 300 && (data.exercises.size() == 0 || data.exercises[0] is map)
+        && (!data.keys().hasAny(['dashboardColumns']) || (data.dashboardColumns is list && data.dashboardColumns.size() <= 40 && (data.dashboardColumns.size() == 0 || data.dashboardColumns[0] is map)))
+        && (!data.keys().hasAny(['chbConfig']) || data.chbConfig is map)
+        && (!data.keys().hasAny(['lessonColumns']) || (data.lessonColumns is list && data.lessonColumns.size() <= 40 && (data.lessonColumns.size() == 0 || data.lessonColumns[0] is map)))
+        && (!data.keys().hasAny(['lessonRows']) || (data.lessonRows is list && data.lessonRows.size() <= 300 && (data.lessonRows.size() == 0 || data.lessonRows[0] is map)))
+        && (!data.keys().hasAny(['lessonTableConfigs']) || (data.lessonTableConfigs is list && data.lessonTableConfigs.size() <= 50 && (data.lessonTableConfigs.size() == 0 || data.lessonTableConfigs[0] is map)))
+        && (!data.keys().hasAny(['trainingDocuments']) || (data.trainingDocuments is list && data.trainingDocuments.size() <= 100 && (data.trainingDocuments.size() == 0 || data.trainingDocuments[0] is map)))
+        && (!data.keys().hasAny(['trainingRegConfig']) || data.trainingRegConfig is map)
+        && isValidSettings(data.settings)
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPersonnel(data, userId, personId) {
+      return data.keys().hasAll(['ownerId', 'id', 'code', 'fullName', 'birthYear', 'rank', 'unitId', 'roleIds', 'aircraftTypeId', 'levelId', 'status', 'statusNote', 'custom', 'appliedExerciseIds', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'code', 'fullName', 'birthYear', 'rank', 'unitId', 'roleIds', 'aircraftTypeId', 'levelId', 'status', 'statusNote', 'absenceReason', 'custom', 'appliedExerciseIds', 'baseHours', 'annualTargetHours', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && data.id == personId
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 64
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 128
+        && data.birthYear is number && data.birthYear >= 0 && data.birthYear <= 2100
+        && data.rank is string && data.rank.size() <= 64
+        && data.unitId is string && data.unitId.size() <= 128
+        && data.roleIds is list && data.roleIds.size() <= 30 && (data.roleIds.size() == 0 || data.roleIds[0] is string)
+        && data.aircraftTypeId is string && data.aircraftTypeId.size() <= 128
+        && data.levelId is string && data.levelId.size() <= 128
+        && data.status is string && data.status in ['active', 'paused', 'other']
+        && data.statusNote is string && data.statusNote.size() <= 500
+        && (!data.keys().hasAny(['absenceReason']) || (data.absenceReason is string && data.absenceReason.size() <= 32 && data.absenceReason in ['present', 'study', 'mission', 'hospital', 'leave', 'sick', 'other']))
+        && data.custom is map && data.custom.keys().size() <= 50
+        && data.appliedExerciseIds is list && data.appliedExerciseIds.size() <= 300 && (data.appliedExerciseIds.size() == 0 || data.appliedExerciseIds[0] is string)
+        && (!data.keys().hasAny(['baseHours']) || (data.baseHours is number && data.baseHours >= 0 && data.baseHours <= 100000))
+        && (!data.keys().hasAny(['annualTargetHours']) || (data.annualTargetHours is number && data.annualTargetHours >= 0 && data.annualTargetHours <= 5000))
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidLog(data, userId, logId) {
+      return data.keys().hasAll(['ownerId', 'id', 'personnelId', 'exerciseId', 'date', 'result', 'aircraftTypeId', 'note', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'personnelId', 'exerciseId', 'date', 'result', 'aircraftTypeId', 'note', 'flightHours', 'weatherCondition', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && data.id == logId
+        && isValidId(data.personnelId)
+        && isValidId(data.exerciseId)
+        && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.result is string && data.result in ['pass', 'fail', 'recheck']
+        && data.aircraftTypeId is string && data.aircraftTypeId.size() <= 128
+        && data.note is string && data.note.size() <= 500
+        && (!data.keys().hasAny(['flightHours']) || (data.flightHours is number && data.flightHours >= 0 && data.flightHours <= 100))
+        && (!data.keys().hasAny(['weatherCondition']) || (data.weatherCondition is string && data.weatherCondition.size() <= 32 && data.weatherCondition in ['day_simple', 'day_complex', 'night_simple', 'night_complex']))
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSession(data, userId, sessionId) {
+      return data.keys().hasAll(['ownerId', 'id', 'date', 'type', 'title', 'unitId', 'note', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'date', 'type', 'title', 'unitId', 'note', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && data.id == sessionId
+        && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.type is string && data.type in ['training', 'mission', 'night', 'mixed']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.unitId is string && data.unitId.size() <= 128
+        && data.note is string && data.note.size() <= 500
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // ---- Collection Rules ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      match /config/{configId} {
+        allow get: if isValidId(userId)
+          && isValidId(configId)
+          && isOwner(userId)
+          && (resource == null || existing().ownerId == request.auth.uid)
+          && hasParentWorkspace(userId);
+        allow list: if isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+        allow create: if isValidId(userId)
+          && isValidId(configId)
+          && configId == 'main'
+          && isOwner(userId)
+          && isValidConfig(incoming(), userId)
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isValidId(userId)
+          && isValidId(configId)
+          && configId == 'main'
+          && isOwner(userId)
+          && isValidConfig(incoming(), userId)
+          && hasParentWorkspace(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['units', 'roles', 'aircraftTypes', 'levels', 'customFields', 'exercises', 'settings', 'dashboardColumns', 'chbConfig', 'lessonColumns', 'lessonRows', 'lessonTableConfigs', 'trainingDocuments', 'trainingRegConfig', 'version', 'updatedAt']);
+        allow delete: if isValidId(userId)
+          && isValidId(configId)
+          && configId == 'main'
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /personnel/{personId} {
+        allow get: if isValidId(userId)
+          && isValidId(personId)
+          && isOwner(userId)
+          && (resource == null || existing().ownerId == request.auth.uid)
+          && hasParentWorkspace(userId);
+        allow list: if isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+        allow create: if isValidId(userId)
+          && isValidId(personId)
+          && isOwner(userId)
+          && isValidPersonnel(incoming(), userId, personId)
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isValidId(userId)
+          && isValidId(personId)
+          && isOwner(userId)
+          && isValidPersonnel(incoming(), userId, personId)
+          && hasParentWorkspace(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'fullName', 'birthYear', 'rank', 'unitId', 'roleIds', 'aircraftTypeId', 'levelId', 'status', 'statusNote', 'absenceReason', 'custom', 'appliedExerciseIds', 'baseHours', 'annualTargetHours', 'updatedAt']);
+        allow delete: if isValidId(userId)
+          && isValidId(personId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /logs/{logId} {
+        allow get: if isValidId(userId)
+          && isValidId(logId)
+          && isOwner(userId)
+          && (resource == null || existing().ownerId == request.auth.uid)
+          && hasParentWorkspace(userId);
+        allow list: if isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+        allow create: if isValidId(userId)
+          && isValidId(logId)
+          && isOwner(userId)
+          && isValidLog(incoming(), userId, logId)
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isValidId(userId)
+          && isValidId(logId)
+          && isOwner(userId)
+          && isValidLog(incoming(), userId, logId)
+          && hasParentWorkspace(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().diff(existing()).affectedKeys().hasOnly(['personnelId', 'exerciseId', 'date', 'result', 'aircraftTypeId', 'note', 'flightHours', 'weatherCondition', 'updatedAt']);
+        allow delete: if isValidId(userId)
+          && isValidId(logId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && (resource == null || existing().ownerId == request.auth.uid)
+          && hasParentWorkspace(userId);
+        allow list: if isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+        allow create: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidSession(incoming(), userId, sessionId)
+          && hasParentWorkspaceAfter(userId);
+        allow update: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidSession(incoming(), userId, sessionId)
+          && hasParentWorkspace(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'type', 'title', 'unitId', 'note', 'updatedAt']);
+        allow delete: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && hasParentWorkspace(userId);
+      }
+    }
+  }
+}
